@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jadwal Stadium General - IDN Boarding School</title>
+    <!-- Tailwind untuk layout/spacing saja -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet" />
+
+    <style>
+      /* ==========================
+         THEME via CSS VARIABLES
+         ========================== */
+      html {
+        --bg-grad: linear-gradient(
+          135deg,
+          #f8fafc 0%,
+          #eef2ff 40%,
+          #e2e8f0 100%
+        );
+        --text: #0f172a; /* slate-900 */
+        --text-weak: #475569; /* slate-600 */
+        --text-strong: #0f172a; /* slate-900 */
+        --muted: #64748b; /* slate-500 */
+        --card-bg: rgba(255, 255, 255, 0.9);
+        --card-border: rgba(2, 6, 23, 0.06);
+        --card-shadow: 0 10px 30px rgba(2, 6, 23, 0.06);
+        --chip-bg: #e2e8f0; /* slate-200 */
+        --chip-text: #334155; /* slate-700 */
+        --soft-panel: rgba(255, 255, 255, 0.5);
+        --empty-cell: rgba(255, 255, 255, 0.5);
+      }
+      html.is-dark {
+        --bg-grad: linear-gradient(
+          to right top,
+          #0d122e,
+          #141c3c,
+          #1d254a,
+          #272e59,
+          #333768,
+          #3c3e78,
+          #454589,
+          #4f4c99,
+          #5952ab,
+          #6557bd,
+          #715ccf,
+          #7e60e1
+        );
+        --text: #e5e7eb; /* slate-200 */
+        --text-weak: #cbd5e1; /* slate-300 */
+        --text-strong: #ffffff; /* white */
+        --muted: #94a3b8; /* slate-400 */
+        --card-bg: rgba(30, 41, 59, 0.45); /* slate-800 a45 */
+        --card-border: rgba(255, 255, 255, 0.1);
+        --card-shadow: none;
+        --chip-bg: rgba(255, 255, 255, 0.08);
+        --chip-text: #e5e7eb;
+        --soft-panel: rgba(255, 255, 255, 0.08);
+        --empty-cell: rgba(255, 255, 255, 0.05);
+      }
+
+      :root {
+        color-scheme: light dark;
+      }
+
+      body {
+        font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto,
+          "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji",
+          "Segoe UI Emoji";
+        transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out;
+        min-height: 100vh;
+        background-image: var(--bg-grad);
+        background-attachment: fixed;
+        color: var(--text);
+      }
+
+      /* Reusable theme-aware helpers */
+      .heading-strong {
+        color: var(--text-strong) !important;
+      }
+      .text-default {
+        color: var(--text) !important;
+      }
+      .text-weak {
+        color: var(--text-weak) !important;
+      }
+      .muted {
+        color: var(--muted) !important;
+      }
+
+      .card-style {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        box-shadow: var(--card-shadow);
+        transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
+      }
+
+      /* Modal panel intensitas */
+      #modal-card {
+        background: var(--modal-bg);
+        border: 1px solid var(--card-border);
+      }
+
+      .calendar-day {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out,
+          background-color 0.2s ease-in-out;
+      }
+      .calendar-day:hover:not(.empty) {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Cells dengan jadwal */
+      .has-schedule {
+        background: #dbeafe;
+        color: #1e40af;
+        font-weight: 600;
+      } /* blue-100 / blue-800 */
+      html.is-dark .has-schedule {
+        background: var(--soft-panel);
+        color: var(--text);
+      }
+
+      /* Sel kosong (padding) */
+      .empty {
+        background: var(--empty-cell);
+      }
+
+      .filtered-out {
+        background-color: #f3f4f6 !important;
+        color: #94a3b8 !important;
+        cursor: not-allowed;
+      }
+      html.is-dark .filtered-out {
+        background-color: #374151 !important;
+        color: #4b5563 !important;
+      }
+
+      .scheduled {
+        position: relative;
+        cursor: pointer;
+      }
+      .scheduled.has-group-1::before,
+      .scheduled.has-group-2::after {
+        content: "";
+        position: absolute;
+        bottom: 6px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+      .scheduled.has-group-1::before {
+        background-color: #22c55e;
+        left: calc(50% - 5px);
+        transform: translateX(-50%);
+      }
+      .scheduled.has-group-2::after {
+        background-color: #3b82f6;
+        left: calc(50% + 5px);
+        transform: translateX(-50%);
+      }
+
+      /* Chips */
+      .chip {
+        background: var(--chip-bg);
+        color: var(--chip-text);
+      }
+
+      /* Fancy selects */
+      .select {
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        color: var(--text);
+      }
+      html.is-dark .select {
+        background: rgba(15, 23, 42, 0.6);
+        border-color: #475569;
+      }
+      .select:focus {
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+        border-color: #3b82f6;
+      }
+
+      /* Toggle icon visibility (SHOW TARGET MODE icon) */
+      #theme-toggle .icon {
+        display: none;
+      }
+      html.is-dark #theme-toggle .icon.sun {
+        display: inline-block;
+      } /* tampilkan matahari di dark mode (target: light) */
+      html:not(.is-dark) #theme-toggle .icon.moon {
+        display: inline-block;
+      } /* tampilkan bulan di light mode (target: dark) */
+
+      /* Buttons, overlay, modal */
+      html {
+        --btn-bg: #e2e8f0;
+        --btn-hover-bg: #cbd5e1;
+        --btn-text: #0f172a;
+        --btn-border: #cbd5e1;
+        --overlay: rgba(0, 0, 0, 0.78);
+        --modal-bg: rgba(255, 255, 255, 0.96);
+      }
+      html.is-dark {
+        --btn-bg: rgba(255, 255, 255, 0.1);
+        --btn-hover-bg: rgba(255, 255, 255, 0.18);
+        --btn-text: #e5e7eb;
+        --btn-border: rgba(255, 255, 255, 0.18);
+        --overlay: rgba(0, 0, 0, 0.78);
+        --modal-bg: rgba(30, 41, 59, 0.9);
+      }
+      .btn {
+        background: var(--btn-bg);
+        color: var(--btn-text);
+        border: 1px solid var(--btn-border);
+        border-radius: 0.5rem;
+        padding: 0.5rem 1rem;
+        font-weight: 600;
+        transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+      }
+      .btn:hover {
+        background: var(--btn-hover-bg);
+      }
+      .theme-toggle {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--btn-text);
+      }
+      .theme-toggle:hover {
+        background: var(--btn-bg);
+        border-color: var(--btn-border);
+      }
+      .modal-overlay {
+        background: var(--overlay);
+      }
+
+      /* Google Calendar button: selalu teks gelap (kontras di white bg) */
+      .gcal-btn {
+        background: #fff;
+        color: #0f172a;
+        border: 1px solid var(--card-border);
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+      }
+      .gcal-btn:hover {
+        background: #f1f5f9;
+      }
+      html.is-dark .gcal-btn {
+        background: #f8fafc;
+        color: #0f172a;
+      }
+
+      /* Ukuran ikon custom */
+      #theme-toggle .icon {
+        width: 24px;
+        height: 24px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="app" class="container mx-auto p-4 md:p-8 max-w-7xl">
+      <!-- Header -->
+      <header class="relative text-center mb-8 md:mb-12">
+        <h1
+          class="text-3xl md:text-4xl font-bold heading-strong drop-shadow-sm">
+          Jadwal Stadium General
+        </h1>
+        <p class="text-md md:text-lg text-weak mt-2">
+          SMP & SMK IDN Boarding School - T.P. 2025/2026
+        </p>
+
+        <!-- Theme Toggle Button (CSS-only theme switch) -->
+        <div class="absolute top-0 right-0">
+          <button
+            id="theme-toggle"
+            class="theme-toggle p-2 rounded-full transition ring-2 ring-transparent focus:ring-blue-500/50"
+            aria-label="Toggle theme">
+            <!-- Moon (target dark) ditampilkan saat LIGHT MODE) -->
+            <svg
+              class="icon moon"
+              viewBox="0 0 200 200"
+              xmlns="http://www.w3.org/2000/svg"
+              fill-rule="evenodd"
+              clip-rule="evenodd"
+              stroke-linejoin="round"
+              stroke-miterlimit="2"
+              aria-hidden="true">
+              <circle cx="100" cy="100" r="94.147" fill="#e4e2dc" />
+              <clipPath id="a">
+                <circle cx="100" cy="100" r="94.147" />
+              </clipPath>
+              <g clip-path="url(#a)">
+                <path
+                  d="M173.111-46.282l59.723 39.66 25.005 67.189-19.264 69.056-56.174 44.544-71.628 3.018-59.723-39.66-25.005-67.189L45.308 1.28l56.174-44.544 71.629-3.018z"
+                  fill="#f6f4ef" />
+              </g>
+              <path
+                d="M158.551 135.006l-4.072 2.503 6.822 5.83 1.8-4.404-4.55-3.929zM116.907 69.037l-6.653 4.089 11.145 9.525 2.941-7.195-7.433-6.419zM67.138 119.523l-4.542 2.791 7.61 6.503 2.007-4.912-5.075-4.382zM80.286 37.068l4.825-3.028-8.193-6.873-2.097 5.268 5.465 4.633zM143.466 148.273l5.198-3.261-8.826-7.403-2.259 5.674 5.887 4.99z"
+                fill="#e4e2dc"
+                fill-rule="nonzero" />
+              <path
+                d="M163.108 73.155l2.628 13.525-12.051 6.679-10.076-9.398 5.824-12.486 13.675 1.68zM83.672 53.684l-7.194 20.408-21.332-.919-5.99-20.976 17.63-12.045 16.886 13.532zM91.359 125.589l-5.626-25.934 22.927-13.364 19.794 17.674-10.692 24.288-26.403-2.664zM35.02 112.946l-3.955-14.875 12.902-8.012 11.929 9.923-5.53 14.145-15.346-1.181zM104.602 180.886l-15.004-13.214 8.155-17.962 20.044 2.111 4.233 19.268-17.428 9.797z"
+                fill="#e4e2dc" />
+            </svg>
+            <!-- Sun (target light) ditampilkan saat DARK MODE) -->
+            <svg
+              class="icon sun"
+              viewBox="0 0 1010 1010"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true">
+              <g id="sun-sun">
+                <g id="sun-fill">
+                  <path
+                    fill="#FFCA72"
+                    d="M826.1182,505c0,177.335-143.7831,321.1006-321.084,321.1006 C327.7417,826.1006,183.916,682.335,183.916,505c0-177.3184,143.8257-321.1182,321.1182-321.1182 C682.335,183.8818,826.1182,327.6816,826.1182,505z" />
+                </g>
+                <g id="sun-line">
+                  <g>
+                    <path
+                      fill="#37474F"
+                      d="M505.0342,833.0557c-180.9146,0-328.0899-147.1671-328.0899-328.0557 c0-180.9233,147.1753-328.0903,328.0899-328.0903c180.8896,0,328.039,147.167,328.039,328.0903 C833.0732,685.8887,685.9238,833.0557,505.0342,833.0557L505.0342,833.0557z M505.0342,212.9785 c-161.0181,0-292.0215,131.0117-292.0215,292.0215c0,160.9922,131.0034,291.9873,292.0215,291.9873 c160.9931,0,291.9697-130.9951,291.9697-291.9873C797.0039,343.9902,666.0273,212.9785,505.0342,212.9785L505.0342,212.9785z" />
+                  </g>
+                  <g>
+                    <g>
+                      <polygon
+                        fill="#37474F"
+                        points="1010,523.043 914.5986,523.043 914.5986,486.957 1010,486.957 1010,523.043 " />
+                    </g>
+                    <g>
+                      <polygon
+                        fill="#37474F"
+                        points="95.3936,523.043 0,523.043 0,486.957 95.3936,486.957 95.3936,523.043 " />
+                    </g>
+                    <g>
+                      <polygon
+                        fill="#37474F"
+                        points="524.999,95.3506 488.9385,95.3506 488.9385,0 524.999,0 524.999,95.3506 " />
+                    </g>
+                    <g>
+                      <polygon
+                        fill="#37474F"
+                        points="204.9355,244.8813 138.1455,178.0322 163.6709,152.5234 230.4609,219.373 204.9355,244.8813 " />
+                    </g>
+                    <g>
+                      <polygon
+                        fill="#37474F"
+                        points="805.1162,244.8813 779.6074,219.373 846.3711,152.5234 871.8809,178.0322 805.1162,244.8813 " />
+                    </g>
+                    <g>
+                      <polygon
+                        fill="#37474F"
+                        points="524.999,1010 488.9385,1010 488.9385,914.6152 524.999,914.6152 524.999,1010 " />
+                    </g>
+                    <g>
+                      <polygon
+                        fill="#37474F"
+                        points="163.6709,857.459 138.1455,831.9512 204.9355,765.1016 230.4609,790.6094 163.6709,857.459 " />
+                    </g>
+                    <g>
+                      <polygon
+                        fill="#37474F"
+                        points="846.3711,857.459 779.6074,790.6094 805.1162,765.1016 871.8809,831.9512 846.3711,857.459 " />
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Today's Schedule Section -->
+      <section id="today-schedule-section" class="mb-8 hidden">
+        <h2 class="text-2xl font-bold heading-strong mb-4">Jadwal Hari Ini</h2>
+        <div
+          id="today-schedule-content"
+          class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- Filters Section -->
+      <section
+        class="card-style rounded-2xl p-4 sm:p-6 mb-8 flex flex-col md:flex-row gap-4 items-center">
+        <h3
+          class="text-lg font-semibold heading-strong w-full md:w-auto flex-shrink-0">
+          Filter Jadwal:
+        </h3>
+        <div
+          class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 w-full">
+          <div class="relative">
+            <select
+              id="filter-kelas"
+              class="select w-full appearance-none pr-10 py-2.5 px-3 rounded-lg shadow-sm hover:border-slate-400 transition"></select>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 muted"
+              viewBox="0 0 20 20"
+              fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z"
+                clip-rule="evenodd" />
+            </svg>
+          </div>
+          <div class="relative">
+            <select
+              id="filter-mapel"
+              class="select w-full appearance-none pr-10 py-2.5 px-3 rounded-lg shadow-sm hover:border-slate-400 transition"></select>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 muted"
+              viewBox="0 0 20 20"
+              fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z"
+                clip-rule="evenodd" />
+            </svg>
+          </div>
+          <div class="relative">
+            <select
+              id="filter-guru"
+              class="select w-full appearance-none pr-10 py-2.5 px-3 rounded-lg shadow-sm hover:border-slate-400 transition"></select>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 muted"
+              viewBox="0 0 20 20"
+              fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z"
+                clip-rule="evenodd" />
+            </svg>
+          </div>
+        </div>
+        <button id="reset-filters" class="btn w-full md:w-auto">Reset</button>
+      </section>
+
+      <!-- Calendar Section -->
+      <main class="card-style rounded-2xl p-4 sm:p-6 mb-8 md:mb-12">
+        <!-- Calendar Header -->
+        <div class="flex justify-between items-center mb-6">
+          <button
+            id="prev-month"
+            class="p-2 rounded-full hover:bg-white/70 transition-colors"
+            aria-label="Prev month">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-6 w-6 text-default"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div class="flex items-center gap-2">
+            <h2
+              id="month-year"
+              class="text-xl md:text-2xl font-semibold heading-strong w-48 text-center"></h2>
+            <button
+              id="today-btn"
+              class="text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded-full transition-colors">
+              Hari Ini
+            </button>
+          </div>
+          <button
+            id="next-month"
+            class="p-2 rounded-full hover:bg-white/70 transition-colors"
+            aria-label="Next month">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-6 w-6 text-default"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <div
+          class="grid grid-cols-7 gap-1 text-center font-medium text-weak mb-2">
+          <div>Min</div>
+          <div>Sen</div>
+          <div>Sel</div>
+          <div>Rab</div>
+          <div>Kam</div>
+          <div>Jum</div>
+          <div>Sab</div>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+        <div
+          class="mt-4 text-center text-sm text-weak flex flex-wrap items-center justify-center gap-4">
+          <div class="flex items-center">
+            <span class="w-3 h-3 rounded-full bg-green-500 mr-2"></span
+            ><span>= PKN / B.INDO</span>
+          </div>
+          <div class="flex items-center">
+            <span class="w-3 h-3 rounded-full bg-blue-500 mr-2"></span
+            ><span>= MTK / IPA</span>
+          </div>
+        </div>
+      </main>
+
+      <footer class="grid md:grid-cols-2 gap-8">
+        <div class="card-style rounded-2xl p-6">
+          <h3
+            class="text-xl font-semibold mb-4 heading-strong border-b border-slate-200/60 pb-2">
+            Keterangan Nama Pengajar
+          </h3>
+          <div id="teachers-info" class="space-y-3"></div>
+        </div>
+        <div class="card-style rounded-2xl p-6">
+          <h3
+            class="text-xl font-semibold mb-4 heading-strong border-b border-slate-200/60 pb-2">
+            Catatan Penting
+          </h3>
+          <ul
+            id="notes-info"
+            class="space-y-2 list-disc list-inside text-default"></ul>
+        </div>
+      </footer>
+
+      <div class="text-center text-sm text-weak mt-8 pb-4">
+        Credits by Muhammad Rival, S.Kom as Vice Principal of Curriculum
+      </div>
+    </div>
+
+    <!-- Modal -->
+    <div
+      id="schedule-modal"
+      class="modal-overlay fixed inset-0 hidden flex items-center justify-center p-4 z-50 transition-opacity duration-300">
+      <div
+        id="modal-card"
+        class="card-style rounded-2xl shadow-xl p-6 w-full max-w-md transform transition-all duration-300 scale-95 opacity-0">
+        <div class="flex justify-between items-start">
+          <h3
+            id="modal-date"
+            class="text-xl font-bold mb-4 heading-strong"></h3>
+          <button
+            id="close-modal"
+            class="muted hover:text-default"
+            aria-label="Close modal">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div
+          id="modal-content"
+          class="space-y-3 max-h-80 overflow-y-auto pr-2"></div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        // THEME SWITCH (CSS-only)
+        const themeToggleBtn = document.getElementById("theme-toggle");
+        const applyTheme = (theme) => {
+          if (theme === "dark") {
+            document.documentElement.classList.add("is-dark");
+            localStorage.setItem("theme", "dark");
+          } else {
+            document.documentElement.classList.remove("is-dark");
+            localStorage.setItem("theme", "light");
+          }
+        };
+        const savedTheme = localStorage.getItem("theme");
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)"
+        ).matches;
+        const initialTheme = savedTheme
+          ? savedTheme
+          : prefersDark
+          ? "dark"
+          : "light";
+        applyTheme(initialTheme);
+        themeToggleBtn.addEventListener("click", () => {
+          const currentTheme = document.documentElement.classList.contains(
+            "is-dark"
+          )
+            ? "dark"
+            : "light";
+          applyTheme(currentTheme === "dark" ? "light" : "dark");
+        });
+
+        // DATA JADWAL
+        const pekan1Data = {
+          Senin: [
+            { mapel: "B.INDO", kelas: "7", waktu: "16.40 - 17.20" },
+            { mapel: "MTK", kelas: "9", waktu: "16.40 - 17.20" },
+          ],
+          Selasa: [
+            { mapel: "B.INDO", kelas: "10 DKV & TKJ", waktu: "16.00 - 16.40" },
+            { mapel: "MTK", kelas: "10 RPL", waktu: "16.00 - 16.40" },
+          ],
+          Rabu: [
+            { mapel: "B.INDO", kelas: "8A & 8B", waktu: "16.00 - 16.40" },
+            { mapel: "MTK", kelas: "9", waktu: "16.00 - 16.40" },
+          ],
+          Kamis: [
+            { mapel: "B.INDO", kelas: "11 RPL", waktu: "16.40 - 17.20" },
+            { mapel: "MTK", kelas: "11 TKJ & DKV", waktu: "16.40 - 17.20" },
+          ],
+          Jumat: [
+            { mapel: "B.INDO", kelas: "11 TKJ & DKV", waktu: "16.00 - 16.40" },
+            { mapel: "MTK", kelas: "11 RPL", waktu: "16.00 - 16.40" },
+          ],
+        };
+        const pekan2Data = {
+          Senin: [
+            { mapel: "PKN", kelas: "7", waktu: "16.40 - 17.20" },
+            { mapel: "IPA", kelas: "9", waktu: "16.40 - 17.20" },
+          ],
+          Selasa: [
+            { mapel: "PKN", kelas: "10 DKV & TKJ", waktu: "16.00 - 16.40" },
+            { mapel: "IPA", kelas: "10 RPL", waktu: "16.00 - 16.40" },
+          ],
+          Rabu: [
+            { mapel: "PKN", kelas: "8A & 8B", waktu: "16.00 - 16.40" },
+            { mapel: "IPA", kelas: "9", waktu: "16.00 - 16.40" },
+          ],
+          Kamis: [
+            { mapel: "PKN", kelas: "11 RPL", waktu: "16.40 - 17.20" },
+            { mapel: "IPA", kelas: "11 TKJ & DKV", waktu: "16.40 - 17.20" },
+          ],
+          Jumat: [
+            { mapel: "PKN", kelas: "11 TKJ & DKV", waktu: "16.00 - 16.40" },
+            { mapel: "IPA", kelas: "11 RPL", waktu: "16.00 - 16.40" },
+          ],
+        };
+        const pekan3Data = {
+          Senin: [
+            { mapel: "B.INDO", kelas: "9", waktu: "16.40 - 17.20" },
+            { mapel: "MTK", kelas: "7", waktu: "16.40 - 17.20" },
+          ],
+          Selasa: [
+            { mapel: "B.INDO", kelas: "10 RPL", waktu: "16.00 - 16.40" },
+            { mapel: "MTK", kelas: "10 DKV & TKJ", waktu: "16.00 - 16.40" },
+          ],
+          Rabu: [
+            { mapel: "B.INDO", kelas: "9", waktu: "16.00 - 16.40" },
+            { mapel: "MTK", kelas: "8A & 8B", waktu: "16.00 - 16.40" },
+          ],
+          Kamis: [
+            { mapel: "B.INDO", kelas: "11 TKJ & DKV", waktu: "16.40 - 17.20" },
+            { mapel: "MTK", kelas: "11 RPL", waktu: "16.40 - 17.20" },
+          ],
+          Jumat: [
+            { mapel: "B.INDO", kelas: "11 RPL", waktu: "16.00 - 16.40" },
+            { mapel: "MTK", kelas: "11 TKJ & DKV", waktu: "16.00 - 16.40" },
+          ],
+        };
+        const pekan4Data = {
+          Senin: [
+            { mapel: "PKN", kelas: "9", waktu: "16.40 - 17.20" },
+            { mapel: "IPA", kelas: "7", waktu: "16.40 - 17.20" },
+          ],
+          Selasa: [
+            { mapel: "PKN", kelas: "10 RPL", waktu: "16.00 - 16.40" },
+            { mapel: "IPA", kelas: "10 DKV & TKJ", waktu: "16.00 - 16.40" },
+          ],
+          Rabu: [
+            { mapel: "PKN", kelas: "9", waktu: "16.00 - 16.40" },
+            { mapel: "IPA", kelas: "8A & 8B", waktu: "16.00 - 16.40" },
+          ],
+          Kamis: [
+            { mapel: "PKN", kelas: "11 TKJ & DKV", waktu: "16.40 - 17.20" },
+            { mapel: "IPA", kelas: "11 RPL", waktu: "16.40 - 17.20" },
+          ],
+          Jumat: [
+            { mapel: "PKN", kelas: "11 RPL", waktu: "16.00 - 16.40" },
+            { mapel: "IPA", kelas: "11 TKJ & DKV", waktu: "16.00 - 16.40" },
+          ],
+        };
+        const pekan5Data = {
+          Senin: [
+            { mapel: "B.INDO", kelas: "7", waktu: "16.40 - 17.20" },
+            { mapel: "MTK", kelas: "9", waktu: "16.40 - 17.20" },
+          ],
+          Selasa: [
+            { mapel: "B.INDO", kelas: "10 DKV & TKJ", waktu: "16.00 - 16.40" },
+            { mapel: "MTK", kelas: "10 RPL", waktu: "16.00 - 16.40" },
+          ],
+          Rabu: [
+            { mapel: "B.INDO", kelas: "8A & 8B", waktu: "16.00 - 16.40" },
+            { mapel: "MTK", kelas: "9", waktu: "16.00 - 16.40" },
+          ],
+          Kamis: [
+            { mapel: "B.INDO", kelas: "11 RPL", waktu: "16.40 - 17.20" },
+            { mapel: "MTK", kelas: "11 TKJ & DKV", waktu: "16.40 - 17.20" },
+          ],
+          Jumat: [
+            { mapel: "B.INDO", kelas: "11 TKJ & DKV", waktu: "16.00 - 16.40" },
+            { mapel: "MTK", kelas: "11 RPL", waktu: "16.00 - 16.40" },
+          ],
+        };
+
+        const scheduleData = {
+          1: pekan1Data,
+          2: pekan2Data,
+          3: pekan3Data,
+          4: pekan4Data,
+          5: pekan5Data,
+        };
+        const teachers = [
+          {
+            name: "Mr. Migi Kharisma, S.Pd.",
+            subjects: "PKN & Bahasa Indonesia",
+          },
+          { name: "Mr. Esa Hari Wibowo, S.Pd.", subjects: "MTK & IPA" },
+        ];
+
+        // UI Elements
+        const calendarGrid = document.getElementById("calendar-grid");
+        const monthYearEl = document.getElementById("month-year");
+        const prevMonthBtn = document.getElementById("prev-month");
+        const nextMonthBtn = document.getElementById("next-month");
+        const teachersInfo = document.getElementById("teachers-info");
+        const notesInfo = document.getElementById("notes-info");
+        const modal = document.getElementById("schedule-modal");
+        const modalCard = document.getElementById("modal-card");
+        const modalDate = document.getElementById("modal-date");
+        const modalContent = document.getElementById("modal-content");
+        const closeModalBtn = document.getElementById("close-modal");
+        const todayBtn = document.getElementById("today-btn");
+        const filterKelas = document.getElementById("filter-kelas");
+        const filterMapel = document.getElementById("filter-mapel");
+        const filterGuru = document.getElementById("filter-guru");
+        const resetFiltersBtn = document.getElementById("reset-filters");
+        const todayScheduleSection = document.getElementById(
+          "today-schedule-section"
+        );
+        const todayScheduleContent = document.getElementById(
+          "today-schedule-content"
+        );
+
+        // State
+        let currentDate = new Date("2025-08-01");
+        currentDate.setDate(1);
+        let activeFilters = { kelas: "", mapel: "", guru: "" };
+
+        // Constants
+        const dayNames = [
+          "Minggu",
+          "Senin",
+          "Selasa",
+          "Rabu",
+          "Kamis",
+          "Jumat",
+          "Sabtu",
+        ];
+        const monthNames = [
+          "Januari",
+          "Februari",
+          "Maret",
+          "April",
+          "Mei",
+          "Juni",
+          "Juli",
+          "Agustus",
+          "September",
+          "Oktober",
+          "November",
+          "Desember",
+        ];
+
+        function getScheduleForDate(date, filters = {}) {
+          const dayOfWeek = date.getDay();
+          if (dayOfWeek === 0 || dayOfWeek === 6) return null;
+
+          const absoluteStartDate = new Date("2025-08-04T00:00:00Z");
+          absoluteStartDate.setHours(0, 0, 0, 0);
+          const currentDateOnly = new Date(date);
+          currentDateOnly.setHours(0, 0, 0, 0);
+          if (currentDateOnly < absoluteStartDate) return null;
+
+          const dayName = dayNames[dayOfWeek];
+          const dayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+          const startOfWeekMonday = new Date(currentDateOnly);
+          startOfWeekMonday.setDate(currentDateOnly.getDate() + dayOffset);
+          const monthOfMonday = startOfWeekMonday.getMonth();
+          const yearOfMonday = startOfWeekMonday.getFullYear();
+
+          let firstMondayOfMonth = new Date(yearOfMonday, monthOfMonday, 1);
+          while (firstMondayOfMonth.getDay() !== 1) {
+            firstMondayOfMonth.setDate(firstMondayOfMonth.getDate() + 1);
+          }
+
+          const timeDiff =
+            startOfWeekMonday.getTime() - firstMondayOfMonth.getTime();
+          const daysDiff = Math.round(timeDiff / (1000 * 3600 * 24));
+          const weekNumberInCycle = Math.floor(daysDiff / 7) + 1;
+
+          if (weekNumberInCycle < 1 || weekNumberInCycle > 5) return null;
+
+          const weeklySchedule = scheduleData[weekNumberInCycle];
+          if (!weeklySchedule) return null;
+
+          const schedule = weeklySchedule[dayName];
+          if (!schedule || schedule.length === 0) return null;
+
+          const groups = new Set();
+          if (
+            schedule.some(
+              (item) =>
+                item.mapel.includes("PKN") || item.mapel.includes("B.INDO")
+            )
+          ) {
+            groups.add("has-group-1");
+          }
+          if (
+            schedule.some(
+              (item) => item.mapel.includes("MTK") || item.mapel.includes("IPA")
+            )
+          ) {
+            groups.add("has-group-2");
+          }
+
+          const filteredSchedule = schedule.filter((item) => {
+            const teacherName = getTeacherForSubject(item.mapel);
+            const classMatch =
+              !filters.kelas || item.kelas.includes(filters.kelas);
+            const mapelMatch = !filters.mapel || item.mapel === filters.mapel;
+            const guruMatch =
+              !filters.guru || (teacherName && teacherName === filters.guru);
+            return classMatch && mapelMatch && guruMatch;
+          });
+
+          return {
+            schedule: filteredSchedule,
+            week: weekNumberInCycle,
+            hasOriginalSchedule: true,
+            groups: [...groups],
+          };
+        }
+
+        function getTeacherForSubject(subject) {
+          const subjectClean = subject.replace(/\.|:/g, "").toUpperCase();
+          if (subjectClean.includes("PKN") || subjectClean.includes("BINDO"))
+            return "Mr. Migi Kharisma, S.Pd.";
+          if (subjectClean.includes("MTK") || subjectClean.includes("IPA"))
+            return "Mr. Esa Hari Wibowo, S.Pd.";
+          return null;
+        }
+
+        function renderCalendar() {
+          calendarGrid.innerHTML = "";
+          const year = currentDate.getFullYear();
+          const month = currentDate.getMonth();
+          monthYearEl.textContent = `${monthNames[month]} ${year}`;
+          const firstDayOfMonth = new Date(year, month, 1).getDay();
+          const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+          for (let i = 0; i < firstDayOfMonth; i++) {
+            const emptyEl = document.createElement("div");
+            emptyEl.className = "empty h-12 rounded-lg";
+            calendarGrid.appendChild(emptyEl);
+          }
+
+          for (let day = 1; day <= daysInMonth; day++) {
+            const dayEl = document.createElement("div");
+            const date = new Date(year, month, day);
+            const scheduleInfo = getScheduleForDate(date, activeFilters);
+
+            dayEl.className =
+              "calendar-day flex items-center justify-center h-12 rounded-lg text-sm";
+            dayEl.textContent = day;
+
+            if (scheduleInfo && scheduleInfo.hasOriginalSchedule) {
+              dayEl.classList.add("scheduled");
+              scheduleInfo.groups.forEach((groupClass) =>
+                dayEl.classList.add(groupClass)
+              );
+
+              if (scheduleInfo.schedule.length > 0) {
+                dayEl.classList.add("has-schedule");
+                dayEl.addEventListener("click", () =>
+                  openModal(date, scheduleInfo.schedule, scheduleInfo.week)
+                );
+              } else {
+                dayEl.classList.add("filtered-out");
+              }
+            } else {
+              dayEl.classList.add("text-weak");
+            }
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            if (date.getTime() === today.getTime()) {
+              dayEl.classList.add(
+                "!bg-blue-600",
+                "!text-white",
+                "font-bold",
+                "ring-2",
+                "ring-blue-300"
+              );
+            }
+            calendarGrid.appendChild(dayEl);
+          }
+        }
+
+        function createGoogleCalendarLink(date, scheduleItem) {
+          const [startTimeStr, endTimeStr] = scheduleItem.waktu.split(" - ");
+          const [startHour, startMinute] = startTimeStr.split(".").map(Number);
+          const [endHour, endMinute] = endTimeStr.split(".").map(Number);
+
+          const startDate = new Date(date);
+          startDate.setHours(startHour, startMinute, 0, 0);
+
+          const endDate = new Date(date);
+          endDate.setHours(endHour, endMinute, 0, 0);
+
+          const toUTCString = (d) =>
+            d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+
+          const title = encodeURIComponent(
+            `Stadium General: ${scheduleItem.mapel} - ${scheduleItem.kelas}`
+          );
+          const details = encodeURIComponent(
+            `Pengajar: ${getTeacherForSubject(scheduleItem.mapel)}`
+          );
+          const location = encodeURIComponent("IDN Boarding School");
+          const dates = `${toUTCString(startDate)}/${toUTCString(endDate)}`;
+
+          return `https://www.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dates}&details=${details}&location=${location}`;
+        }
+
+        function openModal(date, schedule, week) {
+          const dateString = date.toLocaleDateString("id-ID", {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          });
+          modalDate.innerHTML = `${dateString} <span class="text-base font-medium text-weak ml-2">(Pekan ${week})</span>`;
+          modalContent.innerHTML = "";
+          schedule.forEach((item) => {
+            const teacherName = getTeacherForSubject(item.mapel);
+            const teacherHtml = teacherName
+              ? `<p class=\"text-sm text-weak mt-1\">Pengajar: ${teacherName}</p>`
+              : "";
+            const gcalLink = createGoogleCalendarLink(date, item);
+
+            modalContent.innerHTML += `
+              <div class="p-3 rounded-lg" style="background: var(--soft-panel)">
+                <div class="flex justify-between items-center">
+                  <p class="font-semibold heading-strong">${item.mapel}</p>
+                  <p class="text-sm chip px-2 py-1 rounded">${item.waktu}</p>
+                </div>
+                <p class="text-sm text-default mt-1">Kelas: ${item.kelas}</p>
+                ${teacherHtml}
+                <div class="mt-2">
+                  <a href="${gcalLink}" target="_blank" class="gcal-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    Tambahkan ke Google Calendar
+                  </a>
+                </div>
+              </div>`;
+          });
+          modal.classList.remove("hidden");
+          setTimeout(() => {
+            modal.classList.add("opacity-100");
+            modalCard.classList.remove("scale-95", "opacity-0");
+            modalCard.classList.add("scale-100", "opacity-100");
+          }, 10);
+        }
+
+        function closeModal() {
+          modalCard.classList.remove("scale-100", "opacity-100");
+          modalCard.classList.add("scale-95", "opacity-0");
+          modal.classList.remove("opacity-100");
+          setTimeout(() => modal.classList.add("hidden"), 300);
+        }
+
+        function renderTodaysSchedule() {
+          const today = new Date();
+          const scheduleInfo = getScheduleForDate(today);
+
+          if (scheduleInfo && scheduleInfo.schedule.length > 0) {
+            todayScheduleSection.classList.remove("hidden");
+            todayScheduleContent.innerHTML = "";
+            scheduleInfo.schedule.forEach((item) => {
+              const teacherName = getTeacherForSubject(item.mapel);
+              const teacherHtml = teacherName
+                ? `<p class=\"text-sm text-weak\">Pengajar: ${teacherName}</p>`
+                : "";
+              todayScheduleContent.innerHTML += `
+                <div class="card-style p-4 rounded-xl border flex items-start gap-4">
+                  <div class="flex-shrink-0 h-12 w-12 rounded-lg bg-blue-100 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  </div>
+                  <div class="w-full">
+                    <div class="flex items-center justify-between w-full">
+                      <p class="font-bold text-lg heading-strong">${item.mapel}</p>
+                      <p class="text-sm chip font-medium px-2 py-1 rounded-md ml-4">${item.waktu}</p>
+                    </div>
+                    <p class="text-md text-default">${item.kelas}</p>
+                    ${teacherHtml}
+                  </div>
+                </div>`;
+            });
+          } else {
+            todayScheduleSection.classList.add("hidden");
+          }
+        }
+
+        function populateInfo() {
+          document.getElementById("filter-kelas").innerHTML =
+            '<option value="">Semua Kelas</option>';
+          document.getElementById("filter-mapel").innerHTML =
+            '<option value="">Semua Mapel</option>';
+          document.getElementById("filter-guru").innerHTML =
+            '<option value="">Semua Guru</option>';
+
+          // Teachers & notes
+          const teachersInfoHTML = [
+            {
+              name: "Mr. Migi Kharisma, S.Pd.",
+              subjects: "PKN & Bahasa Indonesia",
+            },
+            { name: "Mr. Esa Hari Wibowo, S.Pd.", subjects: "MTK & IPA" },
+          ]
+            .map(
+              (t) =>
+                `<div class="p-3 rounded-lg" style="background: var(--soft-panel)"><p class="font-semibold heading-strong">${t.name}</p><p class="text-sm text-weak">${t.subjects}</p></div>`
+            )
+            .join("");
+          document.getElementById("teachers-info").innerHTML = teachersInfoHTML;
+
+          const notes = [
+            "Stadium General dilaksanakan pada sore hari. Senin & Kamis: pukul 16.40-17.20 WIB. Selasa, Rabu & Jumat: pukul 16.00-16.40 WIB.",
+            "Seluruh siswa kelas 7 hingga 11 mengikuti Stadium General sesuai jadwal.",
+            "Kehadiran guru dan siswa wajib dicatat dan menjadi bagian dari evaluasi.",
+            "Siswa hadir tepat waktu dan membawa alat tulis atau perangkat yang dibutuhkan.",
+            "Dokumentasi pembelajaran dibagikan ke grup Stadium General.",
+            "Kelas ini adalah bagian dari penguatan akademik menjelang Asesmen Nasional.",
+            "Jadwal dapat berubah sewaktu-waktu menyesuaikan kondisi.",
+          ];
+          document.getElementById("notes-info").innerHTML = notes
+            .map((n) => `<li class="text-sm text-default">${n}</li>`)
+            .join("");
+        }
+
+        function populateFilters() {
+          const allSchedules = Object.values(scheduleData)
+            .flatMap((week) => Object.values(week))
+            .flat();
+          const sortedKelas = [
+            ...new Set(
+              allSchedules.map((item) => item.kelas.split(" & ")).flat()
+            ),
+          ].sort((a, b) => {
+            const numA = parseInt(a);
+            const numB = parseInt(b);
+            if (Number.isFinite(numA) && Number.isFinite(numB))
+              return numA - numB;
+            return String(a).localeCompare(String(b));
+          });
+          const uniqueMapel = [
+            ...new Set(allSchedules.map((item) => item.mapel)),
+          ].sort();
+          const teachers = [
+            "Mr. Migi Kharisma, S.Pd.",
+            "Mr. Esa Hari Wibowo, S.Pd.",
+          ];
+
+          const filterKelas = document.getElementById("filter-kelas");
+          const filterMapel = document.getElementById("filter-mapel");
+          const filterGuru = document.getElementById("filter-guru");
+
+          sortedKelas.forEach(
+            (k) =>
+              (filterKelas.innerHTML += `<option value="${k}">${k}</option>`)
+          );
+          uniqueMapel.forEach(
+            (m) =>
+              (filterMapel.innerHTML += `<option value="${m}">${m}</option>`)
+          );
+          teachers.forEach(
+            (t) =>
+              (filterGuru.innerHTML += `<option value="${t}">${t}</option>`)
+          );
+        }
+
+        // Event Listeners
+        prevMonthBtn.addEventListener("click", () => {
+          currentDate.setMonth(currentDate.getMonth() - 1);
+          renderCalendar();
+        });
+        nextMonthBtn.addEventListener("click", () => {
+          currentDate.setMonth(currentDate.getMonth() + 1);
+          renderCalendar();
+        });
+        todayBtn.addEventListener("click", () => {
+          currentDate = new Date();
+          currentDate.setDate(1);
+          renderCalendar();
+          renderTodaysSchedule();
+        });
+        closeModalBtn.addEventListener("click", closeModal);
+        document
+          .getElementById("schedule-modal")
+          .addEventListener("click", (e) => {
+            if (e.target.id === "schedule-modal") closeModal();
+          });
+
+        [filterKelas, filterMapel, filterGuru].forEach((filterEl) => {
+          filterEl.addEventListener("change", () => {
+            activeFilters = {
+              kelas: filterKelas.value,
+              mapel: filterMapel.value,
+              guru: filterGuru.value,
+            };
+            renderCalendar();
+          });
+        });
+
+        resetFiltersBtn.addEventListener("click", () => {
+          filterKelas.value = "";
+          filterMapel.value = "";
+          filterGuru.value = "";
+          activeFilters = { kelas: "", mapel: "", guru: "" };
+          renderCalendar();
+        });
+
+        // Initial Load
+        populateInfo();
+        populateFilters();
+        renderCalendar();
+        renderTodaysSchedule();
+      });
+    </script>
+  </body>
+</html>
